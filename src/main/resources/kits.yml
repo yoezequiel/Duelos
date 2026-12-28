@@ -1,0 +1,78 @@
+# Kits para elegir al retar. Formato de cada objeto:
+#   "MATERIAL cantidad encantamiento:nivel encantamiento:nivel"
+# Los encantamientos usan su id de Minecraft (sharpness, protection, power...).
+# Si un material no existe en tu versión, ese kit no aparece.
+kits:
+  clasico:
+    name: "<gradient:#56CCF2:#2F80ED><bold>Clásico</bold></gradient>"
+    icon: DIAMOND_SWORD
+    description: ["<gray>Diamante, arco y manzanas", "<gray>El duelo de toda la vida"]
+    arena: clasica
+    armor: [DIAMOND_HELMET protection:1, DIAMOND_CHESTPLATE protection:1, DIAMOND_LEGGINGS protection:1, DIAMOND_BOOTS protection:1]
+    offhand: SHIELD 1
+    items:
+      - DIAMOND_SWORD 1 sharpness:1
+      - BOW 1 power:1
+      - GOLDEN_APPLE 4
+      - COOKED_BEEF 16
+      - ARROW 16
+  arquero:
+    name: "<gradient:#A8E063:#56AB2F><bold>Arquero</bold></gradient>"
+    icon: BOW
+    description: ["<gray>Armadura ligera y mucho arco", "<gray>Gana quien apunta mejor"]
+    arena: desierto
+    armor: [CHAINMAIL_HELMET, LEATHER_CHESTPLATE protection:2, CHAINMAIL_LEGGINGS, LEATHER_BOOTS feather_falling:2]
+    items:
+      - BOW 1 power:3 punch:1
+      - CROSSBOW 1 quick_charge:2
+      - STONE_SWORD 1
+      - ARROW 64
+      - GOLDEN_APPLE 2
+      - COOKED_BEEF 16
+  netherite:
+    name: "<gradient:#4B4B4B:#9B7BFF><bold>Netherite</bold></gradient>"
+    icon: NETHERITE_CHESTPLATE
+    description: ["<gray>Lo mejor de lo mejor", "<gray>Netherite encantado y tótem"]
+    arena: nether
+    armor: [NETHERITE_HELMET protection:4, NETHERITE_CHESTPLATE protection:4, NETHERITE_LEGGINGS protection:4, NETHERITE_BOOTS protection:4 feather_falling:4]
+    offhand: TOTEM_OF_UNDYING 1
+    items:
+      - NETHERITE_SWORD 1 sharpness:5
+      - NETHERITE_AXE 1 sharpness:3
+      - ENCHANTED_GOLDEN_APPLE 1
+      - GOLDEN_APPLE 8
+      - ENDER_PEARL 4
+      - COOKED_BEEF 16
+  hacha:
+    name: "<gradient:#F7971E:#FFD200><bold>Hacha y escudo</bold></gradient>"
+    icon: IRON_AXE
+    description: ["<gray>Rompe escudos y aguanta", "<gray>Armadura de hierro"]
+    arena: hielo
+    armor: [IRON_HELMET, IRON_CHESTPLATE, IRON_LEGGINGS, IRON_BOOTS]
+    offhand: SHIELD 1
+    items:
+      - IRON_AXE 1
+      - IRON_SWORD 1
+      - GOLDEN_APPLE 3
+      - COOKED_BEEF 16
+  combo:
+    name: "<gradient:#FF6FD8:#3813C2><bold>Sin armadura</bold></gradient>"
+    icon: GOLDEN_APPLE
+    description: ["<gray>Sin armadura, solo espada", "<gray>Combate rápido"]
+    arena: end
+    items:
+      - IRON_SWORD 1 sharpness:2
+      - GOLDEN_APPLE 6
+      - COOKED_BEEF 16
+  mazo:
+    name: "<gradient:#C9D6FF:#5B6B8C><bold>Mazo</bold></gradient>"
+    icon: MACE
+    description: ["<gray>Saltos y golpes de mazo", "<gray>Necesita Minecraft 1.21 o superior"]
+    arena: end
+    armor: [DIAMOND_HELMET, DIAMOND_CHESTPLATE, DIAMOND_LEGGINGS, DIAMOND_BOOTS feather_falling:4]
+    items:
+      - MACE 1 density:3
+      - WIND_CHARGE 32
+      - DIAMOND_SWORD 1
+      - GOLDEN_APPLE 4
+      - COOKED_BEEF 16

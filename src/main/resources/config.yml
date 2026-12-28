@@ -1,0 +1,30 @@
+# Idioma de los mensajes: es | en
+language: es
+
+# Mundo vacío que el plugin crea para las arenas. No lo uses para otra cosa.
+arena-world: duelos_arenas
+# Distancia entre arenas, en bloques. Cada duelo usa una arena propia.
+arena-spacing: 200
+
+# Segundos que dura una solicitud antes de caducar.
+request-timeout: 60
+# Segundos de espera entre solicitudes del mismo jugador.
+request-cooldown: 5
+# Cuenta atrás antes de empezar, en segundos.
+countdown: 5
+# Duración máxima de un duelo, en segundos. Al terminar es empate. 0 = sin límite.
+max-duration: 300
+# Segundos que se queda el ganador en la arena antes de volver.
+return-delay: 4
+
+# Comandos permitidos durante un duelo (sin la barra). Los demás se bloquean.
+allowed-commands: [duel, duelo, duelos]
+
+# Si un jugador se desconecta, el duelo se cancela. Con true, además cuenta como derrota suya.
+disconnect-counts-as-loss: false
+
+# Anunciar el resultado a todo el servidor.
+broadcast-results: true
+
+# Mínimo de duelos jugados para aparecer en el top por ratio.
+top-ratio-min-duels: 5

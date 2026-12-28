@@ -1,0 +1,44 @@
+# Estilos de arena. Cada kit elige uno con "arena:". El plugin las construye solo.
+#   size: lado del suelo (impar), height: altura de las paredes
+#   floor / accent / light / wall / wall-top: bloques (ids de Minecraft)
+arenas:
+  clasica:
+    size: 31
+    height: 4
+    floor: STONE_BRICKS
+    accent: CHISELED_STONE_BRICKS
+    light: SEA_LANTERN
+    wall: STONE_BRICKS
+    wall-top: MOSSY_STONE_BRICKS
+  desierto:
+    size: 33
+    height: 4
+    floor: SMOOTH_SANDSTONE
+    accent: CHISELED_SANDSTONE
+    light: GLOWSTONE
+    wall: CUT_SANDSTONE
+    wall-top: CHISELED_RED_SANDSTONE
+  nether:
+    size: 29
+    height: 5
+    floor: NETHER_BRICKS
+    accent: RED_NETHER_BRICKS
+    light: SHROOMLIGHT
+    wall: NETHER_BRICKS
+    wall-top: POLISHED_BLACKSTONE_BRICKS
+  hielo:
+    size: 31
+    height: 4
+    floor: SNOW_BLOCK
+    accent: PACKED_ICE
+    light: SEA_LANTERN
+    wall: PACKED_ICE
+    wall-top: BLUE_ICE
+  end:
+    size: 35
+    height: 5
+    floor: END_STONE_BRICKS
+    accent: PURPUR_PILLAR
+    light: SEA_LANTERN
+    wall: PURPUR_BLOCK
+    wall-top: OBSIDIAN

@@ -1,0 +1,358 @@
+package dev.duelos;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.title.Title;
+import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.FireworkEffect;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Sound;
+import org.bukkit.entity.Firework;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.meta.FireworkMeta;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/** Solicitudes, inicio, combate y final de los duelos. */
+final class DuelManager {
+    record Request(UUID sender, String senderName, String kit, long expires) {}
+
+    private final Duelos plugin;
+    private final Map<UUID, Duel> byPlayer = new HashMap<>();
+    /** destinatario -> (remitente -> solicitud), en orden de llegada */
+    private final Map<UUID, LinkedHashMap<UUID, Request>> requests = new HashMap<>();
+    private final Map<UUID, Long> cooldown = new HashMap<>();
+    /** Jugadores a los que el propio plugin está teletransportando. */
+    private final Set<UUID> moving = new HashSet<>();
+
+    DuelManager(Duelos plugin) {
+        this.plugin = plugin;
+        Bukkit.getScheduler().runTaskTimer(plugin, this::expireRequests, 20L, 20L);
+    }
+
+    Duel duelOf(UUID id) { return byPlayer.get(id); }
+
+    boolean inDuel(Player p) { return byPlayer.containsKey(p.getUniqueId()); }
+
+    boolean isMoving(UUID id) { return moving.contains(id); }
+
+    int activeDuels() { return new HashSet<>(byPlayer.values()).size(); }
+
+    List<Request> requestsFor(UUID target) {
+        LinkedHashMap<UUID, Request> m = requests.get(target);
+        return m == null ? List.of() : new ArrayList<>(m.values());
+    }
+
+    private Lang lang() { return plugin.lang(); }
+
+    /** Comprueba que se pueda retar, antes de abrir el menú de kits. */
+    boolean canChallenge(Player sender, Player target) {
+        if (target == null) { lang().send(sender, "not-found"); return false; }
+        if (target.equals(sender)) { lang().send(sender, "self"); return false; }
+        if (inDuel(sender) || plugin.arenas().isArenaWorld(sender.getWorld())) { lang().send(sender, "already-in-duel"); return false; }
+        if (inDuel(target) || plugin.arenas().isArenaWorld(target.getWorld())) { lang().send(sender, "target-in-duel", "player", target.getName()); return false; }
+        LinkedHashMap<UUID, Request> pending = requests.get(target.getUniqueId());
+        if (pending != null && pending.containsKey(sender.getUniqueId())) { lang().send(sender, "already-sent", "player", target.getName()); return false; }
+        long wait = cooldown.getOrDefault(sender.getUniqueId(), 0L) - System.currentTimeMillis();
+        if (wait > 0 && !sender.hasPermission("duelos.admin")) {
+            lang().send(sender, "cooldown", "seconds", (wait + 999) / 1000);
+            return false;
+        }
+        return true;
+    }
+
+    void request(Player sender, Player target, Kit kit) {
+        if (!canChallenge(sender, target)) return;
+        int timeout = Math.max(10, plugin.getConfig().getInt("request-timeout", 60));
+        requests.computeIfAbsent(target.getUniqueId(), k -> new LinkedHashMap<>())
+                .put(sender.getUniqueId(), new Request(sender.getUniqueId(), sender.getName(), kit.id, System.currentTimeMillis() + timeout * 1000L));
+        cooldown.put(sender.getUniqueId(), System.currentTimeMillis() + plugin.getConfig().getInt("request-cooldown", 5) * 1000L);
+
+        lang().send(sender, "request-sent", "player", target.getName(), "kit", kit.displayName());
+        Component accept = lang().get("button-accept")
+                .hoverEvent(HoverEvent.showText(lang().get("hover-accept")))
+                .clickEvent(ClickEvent.runCommand("/duel aceptar " + sender.getName()));
+        Component deny = lang().get("button-deny")
+                .hoverEvent(HoverEvent.showText(lang().get("hover-deny")))
+                .clickEvent(ClickEvent.runCommand("/duel rechazar " + sender.getName()));
+        target.sendMessage(Component.empty());
+        lang().send(target, "request-received", "player", sender.getName(), "kit", kit.displayName());
+        target.sendMessage(Component.text("   ").append(accept).append(Component.text("   ")).append(deny));
+        target.sendMessage(Component.text("   ").append(lang().get("request-hint", "player", sender.getName(), "seconds", timeout)));
+        target.sendMessage(Component.empty());
+        target.playSound(target.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1.6f);
+    }
+
+    /** name == null: la solicitud más reciente. */
+    void accept(Player target, String name) {
+        Request r = take(target, name);
+        if (r == null) { lang().send(target, "no-requests"); return; }
+        Player sender = Bukkit.getPlayer(r.sender());
+        if (sender == null) { lang().send(target, "not-found"); return; }
+        if (inDuel(target) || plugin.arenas().isArenaWorld(target.getWorld())) { lang().send(target, "already-in-duel"); return; }
+        if (inDuel(sender) || plugin.arenas().isArenaWorld(sender.getWorld())) { lang().send(target, "target-in-duel", "player", sender.getName()); return; }
+        Kit kit = plugin.kit(r.kit());
+        if (kit == null) { lang().send(target, "kit-unavailable"); return; }
+        start(sender, target, kit);
+    }
+
+    void deny(Player target, String name) {
+        Request r = take(target, name);
+        if (r == null) { lang().send(target, "no-requests"); return; }
+        lang().send(target, "request-denied-target", "player", r.senderName());
+        Player sender = Bukkit.getPlayer(r.sender());
+        if (sender != null) lang().send(sender, "request-denied-sender", "player", target.getName());
+    }
+
+    private Request take(Player target, String name) {
+        LinkedHashMap<UUID, Request> m = requests.get(target.getUniqueId());
+        if (m == null || m.isEmpty()) return null;
+        Request found = null;
+        if (name == null) {
+            for (Request r : m.values()) found = r; // la última que llegó
+        } else {
+            for (Request r : m.values()) if (r.senderName().equalsIgnoreCase(name)) found = r;
+        }
+        if (found != null) m.remove(found.sender());
+        if (m.isEmpty()) requests.remove(target.getUniqueId());
+        return found;
+    }
+
+    private void expireRequests() {
+        long now = System.currentTimeMillis();
+        for (Iterator<Map.Entry<UUID, LinkedHashMap<UUID, Request>>> it = requests.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<UUID, LinkedHashMap<UUID, Request>> e = it.next();
+            Player target = Bukkit.getPlayer(e.getKey());
+            for (Iterator<Request> ri = e.getValue().values().iterator(); ri.hasNext(); ) {
+                Request r = ri.next();
+                Player sender = Bukkit.getPlayer(r.sender());
+                if (now < r.expires() && target != null && sender != null) continue;
+                ri.remove();
+                if (sender != null) lang().send(sender, "request-expired-sender", "player", target != null ? target.getName() : "?");
+                if (target != null) lang().send(target, "request-expired-target", "player", r.senderName());
+            }
+            if (e.getValue().isEmpty()) it.remove();
+        }
+    }
+
+    // ---------------------------------------------------------------- inicio
+
+    private void start(Player a, Player b, Kit kit) {
+        if (a.isDead() || b.isDead()) return;
+        ArenaManager.Slot slot = plugin.arenas().acquire(kit.arena);
+        if (slot == null) { lang().send(a, "no-arena"); lang().send(b, "no-arena"); return; }
+        // primero la copia en disco de los dos; si falla, nadie pierde nada
+        try {
+            Snapshot.save(plugin, a);
+            Snapshot.save(plugin, b);
+        } catch (Exception ex) {
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "No se pudo guardar el inventario antes del duelo", ex);
+            Snapshot.file(plugin, a.getUniqueId()).delete();
+            Snapshot.file(plugin, b.getUniqueId()).delete();
+            plugin.arenas().release(slot);
+            lang().send(a, "no-arena");
+            lang().send(b, "no-arena");
+            return;
+        }
+        requests.remove(a.getUniqueId());
+        requests.remove(b.getUniqueId());
+
+        Duel d = new Duel(a.getUniqueId(), a.getName(), b.getUniqueId(), b.getName(), kit, slot);
+        byPlayer.put(d.a, d);
+        byPlayer.put(d.b, d);
+        enter(a, slot.spawnA(), kit);
+        enter(b, slot.spawnB(), kit);
+
+        d.seconds = Math.max(1, plugin.getConfig().getInt("countdown", 5));
+        d.task = Bukkit.getScheduler().runTaskTimer(plugin, () -> tick(d), 0L, 20L);
+    }
+
+    private void enter(Player p, Location spawn, Kit kit) {
+        teleport(p, spawn);
+        Snapshot.prepare(p);
+        kit.give(p);
+        p.updateInventory();
+    }
+
+    void teleport(Player p, Location to) {
+        moving.add(p.getUniqueId());
+        try {
+            p.teleport(to);
+        } finally {
+            moving.remove(p.getUniqueId());
+        }
+    }
+
+    private void tick(Duel d) {
+        Player a = Bukkit.getPlayer(d.a), b = Bukkit.getPlayer(d.b);
+        if (a == null || b == null) return; // la salida la gestiona onQuit
+        if (d.state == Duel.State.COUNTDOWN) {
+            if (d.seconds > 0) {
+                Title t = title(lang().get("countdown-title", "seconds", d.seconds), lang().get("countdown-subtitle", "kit", d.kit.displayName()), 0, 25, 0);
+                for (Player p : List.of(a, b)) {
+                    p.showTitle(t);
+                    p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 0.8f + 0.1f * (5 - Math.min(5, d.seconds)));
+                }
+                d.seconds--;
+                return;
+            }
+            d.state = Duel.State.FIGHT;
+            a.showTitle(title(lang().get("start-title"), lang().get("start-subtitle", "player", b.getName()), 0, 30, 10));
+            b.showTitle(title(lang().get("start-title"), lang().get("start-subtitle", "player", a.getName()), 0, 30, 10));
+            for (Player p : List.of(a, b)) p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 1f, 0.9f);
+            int max = plugin.getConfig().getInt("max-duration", 300);
+            d.seconds = max <= 0 ? -1 : max;
+            return;
+        }
+        if (d.state == Duel.State.FIGHT && d.seconds > 0) {
+            d.seconds--;
+            if (d.seconds == 60 || d.seconds == 30 || d.seconds == 10) {
+                for (Player p : List.of(a, b)) lang().send(p, "time-warning", "seconds", d.seconds);
+            }
+            if (d.seconds == 0) end(d, null);
+        }
+    }
+
+    private static Title title(Component main, Component sub, int in, int stay, int out) {
+        return Title.title(main, sub, Title.Times.times(Duration.ofMillis(in * 50L), Duration.ofMillis(stay * 50L), Duration.ofMillis(out * 50L)));
+    }
+
+    // ---------------------------------------------------------------- final
+
+    /** winner == null: empate. */
+    void end(Duel d, UUID winner) {
+        if (d.state == Duel.State.ENDING) return;
+        d.state = Duel.State.ENDING;
+        if (d.task != null) d.task.cancel();
+        Player a = Bukkit.getPlayer(d.a), b = Bukkit.getPlayer(d.b);
+        Stats stats = plugin.stats();
+        boolean broadcast = plugin.getConfig().getBoolean("broadcast-results", true);
+
+        if (winner == null) {
+            stats.draw(d.a, d.nameA);
+            stats.draw(d.b, d.nameB);
+            Title t = title(lang().get("draw-title"), lang().get("draw-subtitle"), 5, 50, 15);
+            for (Player p : online(a, b)) p.showTitle(t);
+            if (broadcast) broadcast(lang().get("broadcast-draw", "a", d.nameA, "b", d.nameB, "kit", d.kit.displayName()));
+        } else {
+            UUID loser = d.opponent(winner);
+            stats.win(winner, d.name(winner), d.kit.id);
+            stats.loss(loser, d.name(loser));
+            Player w = Bukkit.getPlayer(winner), l = Bukkit.getPlayer(loser);
+            String hearts = w == null ? "?" : String.format(Locale.ROOT, "%.1f", w.getHealth() / 2.0);
+            if (w != null) {
+                w.showTitle(title(lang().get("win-title"), lang().get("win-subtitle", "player", d.name(loser)), 5, 60, 15));
+                w.playSound(w.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+                firework(w.getLocation());
+            }
+            if (l != null) {
+                l.showTitle(title(lang().get("lose-title"), lang().get("lose-subtitle", "player", d.name(winner)), 5, 60, 15));
+                l.playSound(l.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 1f, 1f);
+                l.setGameMode(GameMode.SPECTATOR); // queda mirando, sin morir de verdad
+            }
+            if (broadcast) broadcast(lang().get("broadcast-win", "winner", d.name(winner), "loser", d.name(loser),
+                    "kit", d.kit.displayName(), "hearts", hearts));
+        }
+        long delay = Math.max(1, plugin.getConfig().getInt("return-delay", 4)) * 20L;
+        Bukkit.getScheduler().runTaskLater(plugin, () -> finish(d, null), delay);
+    }
+
+    /** Se rinde: cuenta como derrota. */
+    void forfeit(Player p) {
+        Duel d = duelOf(p.getUniqueId());
+        if (d == null) { lang().send(p, "not-in-duel"); return; }
+        if (d.state == Duel.State.ENDING) return;
+        for (Player x : online(Bukkit.getPlayer(d.a), Bukkit.getPlayer(d.b))) lang().send(x, "forfeit", "player", p.getName());
+        end(d, d.opponent(p.getUniqueId()));
+    }
+
+    /** Termina sin resultado y devuelve a los dos a survival. */
+    void cancel(Duel d, UUID skip, String reasonKey, Object... kv) {
+        if (d.task != null) d.task.cancel();
+        d.state = Duel.State.ENDING;
+        for (Player p : online(Bukkit.getPlayer(d.a), Bukkit.getPlayer(d.b))) if (!p.getUniqueId().equals(skip)) lang().send(p, reasonKey, kv);
+        finish(d, skip);
+    }
+
+    private void finish(Duel d, UUID skip) {
+        if (byPlayer.get(d.a) != d && byPlayer.get(d.b) != d) return; // ya terminado
+        byPlayer.remove(d.a, d);
+        byPlayer.remove(d.b, d);
+        for (UUID id : List.of(d.a, d.b)) {
+            if (id.equals(skip)) continue;
+            Player p = Bukkit.getPlayer(id);
+            // si está desconectado o muerto, se le devuelve todo al entrar o reaparecer
+            if (p != null && !p.isDead()) giveBack(p);
+        }
+        plugin.arenas().release(d.slot);
+    }
+
+    void giveBack(Player p) {
+        moving.add(p.getUniqueId());
+        try {
+            if (Snapshot.restore(plugin, p)) lang().send(p, "returned");
+        } finally {
+            moving.remove(p.getUniqueId());
+        }
+    }
+
+    void onQuit(Player p) {
+        Duel d = duelOf(p.getUniqueId());
+        LinkedHashMap<UUID, Request> mine = requests.remove(p.getUniqueId());
+        if (mine != null) mine.clear();
+        if (d == null) return;
+        if (d.state != Duel.State.ENDING && plugin.getConfig().getBoolean("disconnect-counts-as-loss", false)) {
+            UUID other = d.opponent(p.getUniqueId());
+            plugin.stats().loss(p.getUniqueId(), p.getName());
+            plugin.stats().win(other, d.name(other), d.kit.id);
+        }
+        // su copia queda en disco y se le devuelve al volver a entrar
+        cancel(d, p.getUniqueId(), "cancelled-disconnect", "player", p.getName());
+    }
+
+    /** Al apagar el servidor o el plugin: todos vuelven a survival. */
+    void shutdown() {
+        for (Duel d : new HashSet<>(byPlayer.values())) {
+            if (d.task != null) d.task.cancel();
+            d.state = Duel.State.ENDING;
+            finish(d, null);
+        }
+        requests.clear();
+    }
+
+    private static List<Player> online(Player a, Player b) {
+        List<Player> l = new ArrayList<>(2);
+        if (a != null) l.add(a);
+        if (b != null) l.add(b);
+        return l;
+    }
+
+    private void broadcast(Component c) {
+        Component msg = lang().get("prefix").append(c);
+        for (Player p : Bukkit.getOnlinePlayers()) p.sendMessage(msg);
+        Bukkit.getConsoleSender().sendMessage(msg);
+    }
+
+    private void firework(Location at) {
+        if (at.getWorld() == null) return;
+        Firework fw = at.getWorld().spawn(at.clone().add(0, 1, 0), Firework.class);
+        FireworkMeta meta = fw.getFireworkMeta();
+        meta.addEffect(FireworkEffect.builder().with(FireworkEffect.Type.BALL_LARGE)
+                .withColor(Color.fromRGB(0xF9D423), Color.fromRGB(0xFF4E50)).withFade(Color.WHITE).trail(true).build());
+        meta.setPower(0);
+        fw.setFireworkMeta(meta);
+    }
+}

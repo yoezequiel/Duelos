@@ -1,0 +1,19 @@
+name: Duelos
+version: ${version}
+main: dev.duelos.Duelos
+api-version: '1.18'
+author: yoezequiel
+description: Duelos 1v1 con kits y arenas propias, sin tocar el inventario de survival.
+softdepend: [PlaceholderAPI]
+commands:
+  duel:
+    description: Reta a un jugador a un duelo.
+    usage: /duel <jugador>
+    aliases: [duelo, duelos]
+permissions:
+  duelos.use:
+    description: Retar, aceptar, ver estadísticas y el top.
+    default: true
+  duelos.admin:
+    description: Recargar y cancelar duelos.
+    default: op
