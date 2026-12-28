@@ -14,6 +14,7 @@ final class Duel {
     final ArenaManager.Slot slot;
     State state = State.COUNTDOWN;
     BukkitTask task;
+    BukkitTask hud;
     int seconds;
 
     Duel(UUID a, String nameA, UUID b, String nameB, Kit kit, ArenaManager.Slot slot) {

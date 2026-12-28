@@ -26,5 +26,8 @@ disconnect-counts-as-loss: false
 # Anunciar el resultado a todo el servidor.
 broadcast-results: true
 
+# Muestra la vida del rival en la barra de acción durante el duelo.
+show-opponent-health: true
+
 # Mínimo de duelos jugados para aparecer en el top por ratio.
 top-ratio-min-duels: 5

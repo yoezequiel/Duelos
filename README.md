@@ -14,6 +14,7 @@ Plugin de duelos 1v1 para Paper. Se reta con `/duel <jugador>`, se elige un kit 
 - Si alguien se desconecta, el duelo se cancela. El otro jugador vuelve a survival y quien se fue recupera su inventario al volver a entrar.
 - Estadísticas: victorias, derrotas, empates, ratio, racha y mejor racha, y victorias por kit.
 - Top por victorias, racha, ratio o partidas jugadas, con las cabezas de los jugadores.
+- La vida del rival se ve en la barra de acción durante la pelea (`show-opponent-health`).
 - Placeholders de PlaceholderAPI (opcional).
 
 ## Instalación
@@ -56,6 +57,7 @@ Top: `%duelos_top_<victorias|racha|ratio|jugados>_<1-10>_<name|value>%`, por eje
 | `allowed-commands` | `duel, duelo, duelos` | Comandos permitidos durante un duelo |
 | `disconnect-counts-as-loss` | `false` | Si desconectarse cuenta como derrota |
 | `broadcast-results` | `true` | Anunciar los resultados en el chat |
+| `show-opponent-health` | `true` | Mostrar la vida del rival en la barra de acción |
 
 ## Compilar
 ```

@@ -178,6 +178,9 @@ final class DuelManager {
 
         d.seconds = Math.max(1, plugin.getConfig().getInt("countdown", 5));
         d.task = Bukkit.getScheduler().runTaskTimer(plugin, () -> tick(d), 0L, 20L);
+        if (plugin.getConfig().getBoolean("show-opponent-health", true)) {
+            d.hud = Bukkit.getScheduler().runTaskTimer(plugin, () -> hud(d), 5L, 5L);
+        }
     }
 
     private void enter(Player p, Location spawn, Kit kit) {
@@ -226,6 +229,30 @@ final class DuelManager {
         }
     }
 
+    /** Vida del rival en la barra de acción, para los dos jugadores. */
+    private void hud(Duel d) {
+        if (d.state != Duel.State.FIGHT) return;
+        Player a = Bukkit.getPlayer(d.a), b = Bukkit.getPlayer(d.b);
+        if (a == null || b == null) return;
+        a.sendActionBar(healthLine(b));
+        b.sendActionBar(healthLine(a));
+    }
+
+    private Component healthLine(Player rival) {
+        double max = Math.max(1, Snapshot.maxHealth(rival));
+        double hp = Math.max(0, Math.min(max, rival.getHealth() + rival.getAbsorptionAmount()));
+        double ratio = Math.min(1, rival.getHealth() / max);
+        int full = (int) Math.round(ratio * 10);
+        String color = ratio > 0.6 ? "<green>" : ratio > 0.3 ? "<yellow>" : "<red>";
+        String bar = color + "▮".repeat(full) + "<dark_gray>" + "▮".repeat(10 - full);
+        return lang().get("hud-opponent", "player", rival.getName(), "bar", Lang.parse(bar),
+                "hearts", String.format(Locale.ROOT, "%.1f", hp / 2.0), "max", String.format(Locale.ROOT, "%.0f", max / 2.0));
+    }
+
+    private static void stopHud(Duel d) {
+        if (d.hud != null) d.hud.cancel();
+    }
+
     private static Title title(Component main, Component sub, int in, int stay, int out) {
         return Title.title(main, sub, Title.Times.times(Duration.ofMillis(in * 50L), Duration.ofMillis(stay * 50L), Duration.ofMillis(out * 50L)));
     }
@@ -237,6 +264,7 @@ final class DuelManager {
         if (d.state == Duel.State.ENDING) return;
         d.state = Duel.State.ENDING;
         if (d.task != null) d.task.cancel();
+        stopHud(d);
         Player a = Bukkit.getPlayer(d.a), b = Bukkit.getPlayer(d.b);
         Stats stats = plugin.stats();
         boolean broadcast = plugin.getConfig().getBoolean("broadcast-results", true);
@@ -282,6 +310,7 @@ final class DuelManager {
     /** Termina sin resultado y devuelve a los dos a survival. */
     void cancel(Duel d, UUID skip, String reasonKey, Object... kv) {
         if (d.task != null) d.task.cancel();
+        stopHud(d);
         d.state = Duel.State.ENDING;
         for (Player p : online(Bukkit.getPlayer(d.a), Bukkit.getPlayer(d.b))) if (!p.getUniqueId().equals(skip)) lang().send(p, reasonKey, kv);
         finish(d, skip);
@@ -327,6 +356,7 @@ final class DuelManager {
     void shutdown() {
         for (Duel d : new HashSet<>(byPlayer.values())) {
             if (d.task != null) d.task.cancel();
+        stopHud(d);
             d.state = Duel.State.ENDING;
             finish(d, null);
         }
