@@ -37,6 +37,8 @@ final class DuelManager {
     private final Map<UUID, Long> cooldown = new HashMap<>();
     /** Jugadores a los que el propio plugin está teletransportando. */
     private final Set<UUID> moving = new HashSet<>();
+    /** espectador -> duelo que mira */
+    private final Map<UUID, Duel> spectators = new HashMap<>();
 
     DuelManager(Duelos plugin) {
         this.plugin = plugin;
@@ -49,7 +51,57 @@ final class DuelManager {
 
     boolean isMoving(UUID id) { return moving.contains(id); }
 
-    int activeDuels() { return new HashSet<>(byPlayer.values()).size(); }
+    int activeDuels() { return liveDuels().size(); }
+
+    /** Duelos en curso, sin repetir y sin los que ya están terminando. */
+    List<Duel> liveDuels() {
+        List<Duel> l = new ArrayList<>();
+        for (Duel d : new java.util.LinkedHashSet<>(byPlayer.values())) if (d.state != Duel.State.ENDING) l.add(d);
+        return l;
+    }
+
+    Duel spectating(UUID id) { return spectators.get(id); }
+
+    void spectate(Player p, Player target) {
+        if (target == null) { lang().send(p, "not-found"); return; }
+        Duel d = duelOf(target.getUniqueId());
+        if (d == null || d.state == Duel.State.ENDING) { lang().send(p, "spectate-not-in-duel", "player", target.getName()); return; }
+        if (inDuel(p)) { lang().send(p, "already-in-duel"); return; }
+        Duel current = spectators.get(p.getUniqueId());
+        if (current == null) {
+            if (plugin.arenas().isArenaWorld(p.getWorld())) { lang().send(p, "already-in-duel"); return; }
+            try {
+                Snapshot.save(plugin, p);
+            } catch (Exception ex) {
+                plugin.getLogger().log(java.util.logging.Level.SEVERE, "No se pudo guardar el inventario del espectador", ex);
+                Snapshot.file(plugin, p.getUniqueId()).delete();
+                lang().send(p, "no-arena");
+                return;
+            }
+        }
+        spectators.put(p.getUniqueId(), d);
+        Location spot = d.slot.center().clone().add(0.5, 8, 0.5);
+        spot.setPitch(50);
+        teleport(p, spot);
+        p.setGameMode(GameMode.SPECTATOR);
+        lang().send(p, "spectate-start", "a", d.nameA, "b", d.nameB, "kit", d.kit.displayName());
+    }
+
+    /** Devuelve al espectador a donde estaba, con su inventario. */
+    void stopSpectating(Player p, String messageKey) {
+        if (spectators.remove(p.getUniqueId()) == null) return;
+        if (messageKey != null) lang().send(p, messageKey);
+        if (!p.isDead()) giveBack(p);
+    }
+
+    private void releaseSpectators(Duel d) {
+        for (Map.Entry<UUID, Duel> e : new ArrayList<>(spectators.entrySet())) {
+            if (e.getValue() != d) continue;
+            Player s = Bukkit.getPlayer(e.getKey());
+            if (s != null) stopSpectating(s, "spectate-ended");
+            else spectators.remove(e.getKey());
+        }
+    }
 
     List<Request> requestsFor(UUID target) {
         LinkedHashMap<UUID, Request> m = requests.get(target);
@@ -300,6 +352,7 @@ final class DuelManager {
 
     /** Se rinde: cuenta como derrota. */
     void forfeit(Player p) {
+        if (spectators.containsKey(p.getUniqueId())) { stopSpectating(p, "spectate-left"); return; }
         Duel d = duelOf(p.getUniqueId());
         if (d == null) { lang().send(p, "not-in-duel"); return; }
         if (d.state == Duel.State.ENDING) return;
@@ -326,6 +379,7 @@ final class DuelManager {
             // si está desconectado o muerto, se le devuelve todo al entrar o reaparecer
             if (p != null && !p.isDead()) giveBack(p);
         }
+        releaseSpectators(d);
         plugin.arenas().release(d.slot);
     }
 
@@ -339,6 +393,7 @@ final class DuelManager {
     }
 
     void onQuit(Player p) {
+        spectators.remove(p.getUniqueId()); // su copia queda en disco y se le devuelve al volver
         Duel d = duelOf(p.getUniqueId());
         LinkedHashMap<UUID, Request> mine = requests.remove(p.getUniqueId());
         if (mine != null) mine.clear();
@@ -360,6 +415,11 @@ final class DuelManager {
             d.state = Duel.State.ENDING;
             finish(d, null);
         }
+        for (UUID id : new ArrayList<>(spectators.keySet())) {
+            Player s = Bukkit.getPlayer(id);
+            if (s != null) stopSpectating(s, null);
+        }
+        spectators.clear();
         requests.clear();
     }
 

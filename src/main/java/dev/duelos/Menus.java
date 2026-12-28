@@ -53,14 +53,34 @@ final class Menus {
         int pending = plugin.duels().requestsFor(p.getUniqueId()).size();
         m.set(10, Menu.item(pending > 0 ? Material.WRITABLE_BOOK : Material.BOOK, lang().get("main-requests"),
                 List.of(Component.empty(), lang().item("main-requests-lore", "count", pending))), x -> { click(x); requests(x); });
-        m.set(12, Menu.head(p, lang().get("main-stats"), List.of()), x -> { click(x); stats(x, x.getUniqueId(), x.getName()); });
-        m.set(14, Menu.item(Material.GOLDEN_HELMET, lang().get("main-top"), List.of()), x -> { click(x); top(x, Stats.Category.WINS); });
+        m.set(11, Menu.head(p, lang().get("main-stats"), List.of()), x -> { click(x); stats(x, x.getUniqueId(), x.getName()); });
+        m.set(13, Menu.item(Material.GOLDEN_HELMET, lang().get("main-top"), List.of()), x -> { click(x); top(x, Stats.Category.WINS); });
+        m.set(15, Menu.item(Material.ENDER_EYE, lang().get("main-spectate"),
+                List.of(Component.empty(), lang().item("main-spectate-lore", "count", plugin.duels().activeDuels()))), x -> { click(x); spectate(x); });
         List<Component> help = new ArrayList<>();
         help.add(Component.empty());
         help.addAll(lang().itemList("main-help-lore"));
         m.set(16, Menu.item(Material.IRON_SWORD, lang().get("main-help"), help), null);
         m.set(22, Menu.item(Material.BARRIER, lang().get("close"), List.of()), Player::closeInventory);
         m.fill(Material.GRAY_STAINED_GLASS_PANE).open(p);
+    }
+
+    void spectate(Player p) {
+        List<Duel> live = plugin.duels().liveDuels();
+        Menu m = new Menu(4, lang().get("menu-spectate-title"));
+        int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
+        for (int i = 0; i < live.size() && i < slots.length; i++) {
+            Duel d = live.get(i);
+            m.set(slots[i], Menu.head(Bukkit.getOfflinePlayer(d.a), lang().get("spectate-item", "a", d.nameA, "b", d.nameB),
+                    lang().itemList("spectate-item-lore", "kit", d.kit.displayName())), x -> {
+                x.closeInventory();
+                plugin.duels().spectate(x, Bukkit.getPlayer(d.a));
+            });
+        }
+        if (live.isEmpty()) m.set(13, Menu.item(Material.PAPER, lang().get("spectate-none"), List.of()), null);
+        m.set(27, Menu.item(Material.ARROW, lang().get("back"), List.of()), x -> { click(x); main(x); });
+        m.set(31, Menu.item(Material.BARRIER, lang().get("close"), List.of()), Player::closeInventory);
+        m.fill(Material.PURPLE_STAINED_GLASS_PANE).open(p);
     }
 
     void requests(Player p) {

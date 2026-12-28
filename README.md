@@ -14,6 +14,7 @@ Plugin de duelos 1v1 para Paper. Se reta con `/duel <jugador>`, se elige un kit 
 - Si alguien se desconecta, el duelo se cancela. El otro jugador vuelve a survival y quien se fue recupera su inventario al volver a entrar.
 - Estadísticas: victorias, derrotas, empates, ratio, racha y mejor racha, y victorias por kit.
 - Top por victorias, racha, ratio o partidas jugadas, con las cabezas de los jugadores.
+- Modo espectador: `/duel ver` muestra los duelos en curso y `/duel ver <jugador>` entra a mirar uno. El espectador no puede salir de la arena ni usar comandos, y vuelve con su inventario al salir o al terminar el duelo.
 - La vida del rival se ve en la barra de acción durante la pelea (`show-opponent-health`).
 - Placeholders de PlaceholderAPI (opcional).
 
@@ -30,13 +31,14 @@ Funciona en Paper 1.18.2 o superior y se comprobó contra Paper 26.4. El kit de 
 | `/duel` | Menú principal: solicitudes, estadísticas y top |
 | `/duel <jugador>` | Elegir kit y retar |
 | `/duel aceptar [jugador]` · `/duel rechazar [jugador]` | Responder a una solicitud (sin nombre, la más reciente) |
-| `/duel salir` | Rendirse; cuenta como derrota |
+| `/duel salir` | Rendirse (cuenta como derrota) o dejar de mirar un duelo |
+| `/duel ver [jugador]` | Mirar un duelo en curso (alias: `spect`, `spectate`) |
 | `/duel stats [jugador]` | Estadísticas |
 | `/duel top [victorias\|racha\|ratio\|jugados]` | Ranking |
 | `/duel reload` | Recargar la configuración (admin) |
 | `/duel cancelar <jugador>` | Cancelar un duelo sin resultado (admin) |
 
-Alias: `/duelo` y `/duelos`. Los subcomandos también aceptan inglés: `accept`, `deny`, `leave`, `cancel`.
+Alias: `/duelo` y `/duelos`. Los subcomandos también aceptan inglés: `accept`, `deny`, `leave`, `spectate`, `cancel`.
 
 ### Permisos
 - `duelos.use`: usar el plugin (todos, por defecto).
@@ -68,4 +70,4 @@ El jar queda en `build/libs/`. Para compilar hace falta Java 25 (comprueba tambi
 ---
 
 ## English
-1v1 duel plugin for Paper. Challenge with `/duel <player>`, pick a kit from a menu and fight in an arena in a separate void world. The survival inventory is saved and given back afterwards, even if someone disconnects or the server stops. Set `language: en` in `config.yml` for English messages. Subcommands: `accept`, `deny`, `leave`, `stats`, `top [wins|streak|ratio|played]`, `reload`, `cancel <player>`. Permissions: `duelos.use` (everyone) and `duelos.admin` (OP). Works on Paper 1.18.2+ and was checked against Paper 26.4.
+1v1 duel plugin for Paper. Challenge with `/duel <player>`, pick a kit from a menu and fight in an arena in a separate void world. The survival inventory is saved and given back afterwards, even if someone disconnects or the server stops. Set `language: en` in `config.yml` for English messages. Subcommands: `accept`, `deny`, `leave`, `spectate [player]`, `stats`, `top [wins|streak|ratio|played]`, `reload`, `cancel <player>`. Permissions: `duelos.use` (everyone) and `duelos.admin` (OP). Works on Paper 1.18.2+ and was checked against Paper 26.4.

@@ -14,7 +14,7 @@ import java.util.UUID;
 
 /** /duel, con subcomandos en español y en inglés. */
 final class DuelCommand implements TabExecutor {
-    private static final List<String> SUBS = List.of("aceptar", "accept", "rechazar", "deny", "salir", "leave", "stats", "top");
+    private static final List<String> SUBS = List.of("aceptar", "accept", "rechazar", "deny", "salir", "leave", "ver", "spectate", "spect", "stats", "top");
     private static final List<String> ADMIN = List.of("reload", "cancelar", "cancel");
     private final Duelos plugin;
 
@@ -84,6 +84,10 @@ final class DuelCommand implements TabExecutor {
             case "aceptar", "accept" -> plugin.duels().accept(p, arg);
             case "rechazar", "deny" -> plugin.duels().deny(p, arg);
             case "salir", "leave", "rendirse" -> plugin.duels().forfeit(p);
+            case "ver", "espectar", "spectate", "spect", "spectator" -> {
+                if (arg == null) plugin.menus().spectate(p);
+                else plugin.duels().spectate(p, Bukkit.getPlayerExact(arg));
+            }
             default -> {
                 Player target = Bukkit.getPlayerExact(args[0]);
                 if (plugin.duels().canChallenge(p, target)) plugin.menus().kits(p, target);
@@ -103,6 +107,9 @@ final class DuelCommand implements TabExecutor {
         } else if (args.length == 2) {
             String sub = args[0].toLowerCase(Locale.ROOT);
             if (sub.equals("top")) out.addAll(List.of("victorias", "racha", "ratio", "jugados"));
+            else if (List.of("ver", "espectar", "spectate", "spect", "spectator").contains(sub)) {
+                for (Duel d : plugin.duels().liveDuels()) { out.add(d.nameA); out.add(d.nameB); }
+            }
             else if (s instanceof Player p && (sub.equals("aceptar") || sub.equals("accept") || sub.equals("rechazar") || sub.equals("deny"))) {
                 for (DuelManager.Request r : plugin.duels().requestsFor(p.getUniqueId())) out.add(r.senderName());
             } else for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());

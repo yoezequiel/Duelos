@@ -60,14 +60,15 @@ final class DuelListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onCommand(PlayerCommandPreprocessEvent e) {
-        if (!duels().inDuel(e.getPlayer())) return;
+        boolean watching = duels().spectating(e.getPlayer().getUniqueId()) != null;
+        if (!watching && !duels().inDuel(e.getPlayer())) return;
         String root = e.getMessage().substring(1).split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
         int colon = root.indexOf(':');
         if (colon >= 0) root = root.substring(colon + 1);
         List<String> allowed = plugin.getConfig().getStringList("allowed-commands");
         for (String a : allowed) if (a.equalsIgnoreCase(root)) return;
         e.setCancelled(true);
-        plugin.lang().send(e.getPlayer(), "command-blocked");
+        plugin.lang().send(e.getPlayer(), watching ? "spectate-command-blocked" : "command-blocked");
     }
 
     // ---------------------------------------------------------------- combate
@@ -143,6 +144,11 @@ final class DuelListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onMove(PlayerMoveEvent e) {
+        Duel watched = duels().spectating(e.getPlayer().getUniqueId());
+        if (watched != null) {
+            if (e.getTo() != null && !watched.slot.contains(e.getTo())) e.setTo(e.getFrom()); // no se aleja de la arena
+            return;
+        }
         Duel d = duels().duelOf(e.getPlayer().getUniqueId());
         if (d == null || e.getTo() == null) return;
         Location from = e.getFrom(), to = e.getTo();
@@ -163,6 +169,11 @@ final class DuelListener implements Listener {
     public void onTeleport(PlayerTeleportEvent e) {
         Player p = e.getPlayer();
         if (duels().isMoving(p.getUniqueId()) || e.getTo() == null) return;
+        Duel watched = duels().spectating(p.getUniqueId());
+        if (watched != null) {
+            if (!watched.slot.contains(e.getTo())) e.setCancelled(true); // ni a otros jugadores fuera de la arena
+            return;
+        }
         Duel d = duels().duelOf(p.getUniqueId());
         if (d != null) {
             // dentro de la arena valen perlas y similares; salir de ella, no
