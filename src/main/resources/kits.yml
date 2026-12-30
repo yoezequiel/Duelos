@@ -72,7 +72,7 @@ kits:
     armor: [DIAMOND_HELMET, DIAMOND_CHESTPLATE, DIAMOND_LEGGINGS, DIAMOND_BOOTS feather_falling:4]
     items:
       - MACE 1 density:3
-      - WIND_CHARGE 32
+      - WIND_CHARGE 64
       - DIAMOND_SWORD 1
       - GOLDEN_APPLE 4
       - COOKED_BEEF 16
