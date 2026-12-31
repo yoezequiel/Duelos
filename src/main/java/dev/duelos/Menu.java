@@ -11,6 +11,8 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
+import com.destroystokyo.paper.profile.PlayerProfile;
+import com.destroystokyo.paper.profile.ProfileProperty;
 
 import java.util.HashMap;
 import java.util.List;
@@ -59,12 +61,34 @@ final class Menu implements InventoryHolder {
         return i;
     }
 
+    /** Placeholder de PlaceholderAPI que devuelve la textura base64 de un nombre ({name}); vacío = no se usa. */
+    static String headTexture = "";
+
     static ItemStack head(OfflinePlayer owner, Component name, List<Component> lore) {
         ItemStack i = item(Material.PLAYER_HEAD, name, lore);
         if (owner != null && i.getItemMeta() instanceof SkullMeta sm) {
-            sm.setOwningPlayer(owner);
+            String tex = owner.isOnline() ? null : texture(owner);
+            if (tex != null) {
+                PlayerProfile pr = Bukkit.createProfile(owner.getUniqueId(), owner.getName());
+                pr.setProperty(new ProfileProperty("textures", tex));
+                sm.setPlayerProfile(pr);
+            } else {
+                sm.setOwningPlayer(owner);
+            }
             i.setItemMeta(sm);
         }
         return i;
+    }
+
+    /** Textura guardada para un jugador desconectado (en servidores no premium Mojang no la da). */
+    private static String texture(OfflinePlayer owner) {
+        String n = owner.getName();
+        if (headTexture.isEmpty() || n == null || !Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) return null;
+        try {
+            String v = PapiHook.parse(owner, headTexture.replace("{name}", n));
+            return v == null || v.isBlank() || v.indexOf('%') >= 0 ? null : v.trim();
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
     }
 }

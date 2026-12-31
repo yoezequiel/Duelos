@@ -49,6 +49,7 @@ public final class Duelos extends JavaPlugin {
     void reload() {
         reloadConfig();
         lang = new Lang(this, getConfig().getString("language", "es"));
+        Menu.headTexture = getConfig().getString("head-texture-placeholder", "");
         kits = Kit.load(YamlConfiguration.loadConfiguration(new File(getDataFolder(), "kits.yml")).getConfigurationSection("kits"), getLogger());
         arenas.load(YamlConfiguration.loadConfiguration(new File(getDataFolder(), "arenas.yml")).getConfigurationSection("arenas"),
                 getConfig().getString("arena-world", "duelos_arenas"), getConfig().getInt("arena-spacing", 200));

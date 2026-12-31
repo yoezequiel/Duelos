@@ -31,3 +31,8 @@ show-opponent-health: true
 
 # Mínimo de duelos jugados para aparecer en el top por ratio.
 top-ratio-min-duels: 5
+
+# Cabezas de jugadores desconectados en los menús (top, estadísticas). En servidores no premium
+# Mojang no da la skin; si tienes un placeholder que devuelva la textura base64 de un nombre,
+# ponlo aquí con {name}. Ejemplo: "%tiempo_cabeza_{name}%". Vacío = comportamiento normal.
+head-texture-placeholder: ""

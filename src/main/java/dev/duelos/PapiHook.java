@@ -11,6 +11,10 @@ import java.util.List;
  * %duelos_top_<victorias|racha|ratio|jugados>_<1-10>_<name|value>%
  */
 final class PapiHook extends PlaceholderExpansion {
+    static String parse(OfflinePlayer p, String text) {
+        return me.clip.placeholderapi.PlaceholderAPI.setPlaceholders(p, text);
+    }
+
     private final Duelos plugin;
 
     PapiHook(Duelos plugin) { this.plugin = plugin; }
