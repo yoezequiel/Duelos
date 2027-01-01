@@ -17,6 +17,8 @@ public final class Duelos extends JavaPlugin {
     private Menus menus;
     private PartyManager parties;
     private List<Kit> kits = List.of();
+    private List<Kit> allKits = List.of();
+    private Admin admin;
 
     @Override
     public void onEnable() {
@@ -36,6 +38,8 @@ public final class Duelos extends JavaPlugin {
         PluginCommand ppc = getCommand("party");
         if (ppc != null) { ppc.setExecutor(partyCmd); ppc.setTabCompleter(partyCmd); }
         Bukkit.getPluginManager().registerEvents(new DuelListener(this), this);
+        admin = new Admin(this);
+        Bukkit.getPluginManager().registerEvents(admin, this);
         Bukkit.getScheduler().runTaskTimer(this, arenas::tickWeather, 100L, 600L);
 
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) new PapiHook(this).register();
@@ -55,9 +59,24 @@ public final class Duelos extends JavaPlugin {
         reloadConfig();
         lang = new Lang(this, getConfig().getString("language", "es"));
         Menu.headTexture = getConfig().getString("head-texture-placeholder", "");
-        kits = Kit.load(YamlConfiguration.loadConfiguration(new File(getDataFolder(), "kits.yml")).getConfigurationSection("kits"), getLogger());
+        reloadKits();
         arenas.load(YamlConfiguration.loadConfiguration(new File(getDataFolder(), "arenas.yml")).getConfigurationSection("arenas"),
                 getConfig().getString("arena-world", "duelos_arenas"), getConfig().getInt("arena-spacing", 200));
+    }
+
+    /** Vuelve a leer solo kits.yml (después de cambiarlo desde el juego). */
+    void reloadKits() {
+        allKits = Kit.load(YamlConfiguration.loadConfiguration(new File(getDataFolder(), "kits.yml")).getConfigurationSection("kits"), getLogger());
+        kits = allKits.stream().filter(k -> k.enabled).toList();
+    }
+
+    File kitsFile() { return new File(getDataFolder(), "kits.yml"); }
+    List<Kit> allKits() { return allKits; }
+    Admin admin() { return admin; }
+
+    Kit anyKit(String id) {
+        for (Kit k : allKits) if (k.id.equals(id)) return k;
+        return null;
     }
 
     Lang lang() { return lang; }

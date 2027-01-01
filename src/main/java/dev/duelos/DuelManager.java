@@ -80,8 +80,7 @@ final class DuelManager {
             }
         }
         spectators.put(p.getUniqueId(), d);
-        Location spot = d.slot.center().clone().add(0.5, 8, 0.5);
-        spot.setPitch(50);
+        Location spot = d.slot.watch();
         teleport(p, spot);
         p.setGameMode(GameMode.SPECTATOR);
         if (d.party) lang().send(p, "spectate-start-party", "player", d.nameA, "count", d.names.size(), "kit", d.kit.displayName());

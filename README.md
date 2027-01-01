@@ -19,6 +19,27 @@ Plugin de duelos 1v1 para Paper. Se reta con `/duel <jugador>`, se elige un kit 
 - Parties: un grupo de 2 a 10 jugadores entra junto a la arena con el kit que elige el líder y pelean todos contra todos. Quien cae pasa a espectador hasta que gana el último en pie. Sus victorias se guardan aparte del 1v1.
 - Placeholders de PlaceholderAPI (opcional).
 
+
+## Arenas construidas y kits desde el juego (admin)
+Todo se guarda en los archivos de tu servidor: `kits.yml` y la carpeta `arenas/`. Los estilos de `arenas.yml` siguen funcionando.
+
+**Crear una arena con un builder**
+1. El builder construye la arena en cualquier mundo que no sea el de duelos.
+2. `/duel arena varita`: clic izquierdo en una esquina y clic derecho en la opuesta (o `/duel arena pos1` y `pos2`).
+3. `/duel arena crear <nombre>` guarda una copia de los bloques.
+4. Parado en cada lugar donde debe aparecer un jugador: `/duel arena spawn <nombre>` (mínimo 2; en parties se reparten).
+5. Elige la arena para un kit en `/duel admin` o con `/duel kit arena <kit> <arena>`.
+
+El plugin pega la copia en el mundo de duelos y la encierra con barreras invisibles (`/duel arena barreras <nombre> off` para quitarlas). Si el builder cambia la construcción, `/duel arena actualizar <nombre>` vuelve a copiarla.
+
+**Kits**
+- `/duel kit crear <nombre> [arena]`: crea el kit con tu inventario, armadura y segunda mano; el icono es lo que tengas en la mano.
+- `/duel kit editar <nombre>`: cofre con los ítems del kit; se guarda al cerrar.
+- `/duel kit nombre`, `descripcion` (líneas separadas con `|`), `icono`, `arena`, `activar`, `desactivar`, `borrar`, `lista`.
+- `/duel admin` abre un menú con todo esto.
+
+Los kits guardados desde el juego conservan encantamientos por encima del máximo, nombres, descripciones y cualquier componente.
+
 ## Instalación
 1. Copia `Duelos-1.0.0.jar` en `plugins/`.
 2. Reinicia el servidor.

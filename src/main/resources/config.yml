@@ -5,6 +5,9 @@ language: es
 arena-world: duelos_arenas
 # Distancia entre arenas, en bloques. Cada duelo usa una arena propia.
 arena-spacing: 200
+# Límites para las arenas construidas con /duel arena crear (el lado máximo es arena-spacing - 20)
+arena-max-height: 96
+arena-max-volume: 600000
 
 # Segundos que dura una solicitud antes de caducar.
 request-timeout: 60

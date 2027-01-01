@@ -160,7 +160,7 @@ final class DuelListener implements Listener {
             return;
         }
         if (!d.slot.contains(to)) {
-            Location back = d.slot.center().clone().add(0.5, 0, 0.5);
+            Location back = d.slot.safe();
             Bukkit.getScheduler().runTask(plugin, () -> duels().teleport(e.getPlayer(), back));
         }
     }

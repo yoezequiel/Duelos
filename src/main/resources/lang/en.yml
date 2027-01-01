@@ -142,3 +142,97 @@ main-party: "<light_purple><bold>Party"
 main-party-lore: ["", "<gray>Free-for-all", "<gray>with your friends.", "", "<yellow>/party invite <player>"]
 main-party-lore-in: ["", "<gray>Your party: <white><count></white> <gray>players", "", "<yellow>/party duel</yellow> <gray>to start"]
 stat-party: "Parties won / played"
+
+# ---- admin: built arenas and kits ----
+admin-ready: "<green>ready"
+admin-not-ready: "<red>missing spawn points"
+admin-enabled: "<green>enabled"
+admin-disabled: "<red>disabled"
+admin-back: "<gray>← Back"
+admin-delete: "<red><bold>Delete"
+admin-delete-lore: ["<gray>Asks for confirmation."]
+admin-confirm-title: "<dark_red>Are you sure?"
+admin-confirm-yes: "<green><bold>Yes, delete"
+admin-confirm-no: "<red><bold>No, go back"
+admin-in-duel: "<red>You can't do that in a duel."
+admin-save-error: "<red>Couldn't save the changes. Check the console."
+admin-bad-id: "<red>Names can only have lowercase letters, numbers, - and _ (up to 32)."
+admin-exists: "<red><white><id></white> already exists."
+admin-usage-arena: "<gray>Usage: <yellow>/duel arena</yellow> wand · pos1 · pos2 · create <name> · spawn <name> · clearspawns <name> · update <name> · name <name> <text> · barriers <name> [on|off] · tp <name> · delete <name> · list"
+admin-usage-kit: "<gray>Usage: <yellow>/duel kit</yellow> create <name> [arena] · edit <name> · arena <name> [arena] · icon <name> · name <name> <text> · description <name> <line | line> · enable/disable <name> · delete <name> · list"
+admin-wand: "<green>Here's the wand. <gray>Left click a block = corner 1, right click = corner 2."
+admin-wand-name: "<gold><bold>Arena wand"
+admin-wand-lore: ["<gray>Left click: corner 1", "<gray>Right click: corner 2", "", "<yellow>/duel arena create <name>"]
+admin-pos: "<gray>Corner <white><n></white>: <yellow><pos>"
+admin-pos-size: "<gray>Corner <white><n></white>: <yellow><pos></yellow> <dark_gray>·</dark_gray> <gray>selection <white><size>"
+admin-no-selection: "<red>Mark both corners first (wand or /duel arena pos1 and pos2)."
+admin-selection-worlds: "<red>Both corners must be in the same world."
+admin-selection-arena-world: "<red>Build the arena in another world, not the duel world."
+admin-too-big: "<red>The selection (<size>) is too big. Max <side> per side, <height> high and <volume> blocks."
+admin-created: "<green>Arena <white><id></white> saved (<size>). <gray>Now stand on each spawn point and use <yellow>/duel arena spawn <id></yellow> (at least 2)."
+admin-updated: "<green>Copy of <white><id></white> updated from the build."
+admin-origin-missing: "<red>Can't find the world <white><world></white> where it was built."
+admin-spawn-added: "<green>Spawn point <white><n></white> added to <white><id></white>."
+admin-spawn-outside: "<red>You must be inside the build of <white><id></white>."
+admin-spawns-cleared: "<gray>Cleared the spawn points of <white><id></white>."
+admin-renamed: "<green>New name: <name>"
+admin-barriers-on: "<green><id>: surrounded by invisible barriers."
+admin-barriers-off: "<gray><id>: no barriers."
+admin-deleted: "<gray>Deleted <white><id></white>."
+admin-arena-missing: "<red>Arena <white><id></white> doesn't exist."
+admin-arena-list-header: "<gold><bold>Arenas"
+admin-arena-list-style: "<gray>· <white><id></white> <dark_gray>(style)"
+admin-arena-list-built: "<gray>· <white><id></white> <dark_gray>(built, <size>, <spawns> points)</dark_gray> <state>"
+admin-kit-list-header: "<gold><bold>Kits"
+admin-kit-list-line: "<gray>· <white><id></white> <name> <dark_gray>arena:</dark_gray> <white><arena></white> <state>"
+admin-kit-missing: "<red>Kit <white><id></white> doesn't exist."
+admin-kit-created: "<green>Kit <white><id></white> created from your inventory (arena <white><arena></white>). <gray>Edit it with <yellow>/duel admin"
+admin-kit-saved: "<green>Kit <white><id></white> saved."
+admin-kit-arena-set: "<green>Kit <white><id></white> now uses arena <white><arena></white>."
+admin-kit-arena-set-not-ready: "<yellow>Kit <white><id></white> uses <white><arena></white>, but that arena is missing spawn points: a style is used until then."
+admin-kit-icon-empty: "<red>Hold the item you want as the icon."
+admin-kit-enabled: "<green>Kit <white><id></white> enabled."
+admin-kit-disabled: "<gray>Kit <white><id></white> disabled (hidden when challenging)."
+admin-menu-title: "<dark_gray>Duels · Admin"
+admin-menu-kits: "<yellow><bold>Kits"
+admin-menu-kits-lore: ["<gray><count> kits", "", "<yellow>Click to configure"]
+admin-menu-arenas: "<aqua><bold>Arenas"
+admin-menu-arenas-lore: ["<gray><count> arenas", "", "<yellow>Click to see them"]
+admin-menu-wand: "<gold><bold>Arena wand"
+admin-menu-wand-lore: ["<gray>Mark the corners of a build", "<gray>to turn it into an arena.", "", "<yellow>Click to get it"]
+admin-kits-title: "<dark_gray>Kits"
+admin-kit-lore: ["<gray>Arena: <white><arena>", "<gray>State: <state>", "", "<yellow>Click to configure"]
+admin-new-kit: "<green><bold>New kit"
+admin-new-kit-lore: ["<gray>Put in your inventory what", "<gray>the kit should have and use:", "<yellow>/duel kit create <name>"]
+admin-kit-title: "<dark_gray>Kit · <name>"
+admin-kit-edit: "<yellow><bold>Edit items"
+admin-kit-edit-lore: ["<gray>Opens a chest with the kit items.", "<gray>Saved when you close it."]
+admin-kit-arena: "<aqua><bold>Arena: <white><arena>"
+admin-kit-arena-lore: ["<yellow>Click to choose another"]
+admin-kit-icon: "<gold><bold>Icon"
+admin-kit-icon-lore: ["<gray>Uses the item in your", "<gray>hand as the icon."]
+admin-kit-enable: "<green><bold>Enable kit"
+admin-kit-disable: "<red><bold>Disable kit"
+admin-kit-texts: "<white><bold>Name and description"
+admin-kit-texts-lore: ["<yellow>/duel kit name <id> <text>", "<yellow>/duel kit description <id> <line | line>", "<gray>MiniMessage colors allowed."]
+admin-picker-title: "<dark_gray>Arena for <name>"
+admin-picker-style: ["<gray>Plugin style", "<gray>Id: <white><id>", "", "<yellow>Click to choose"]
+admin-picker-built: ["<gray>Built arena", "<gray>Id: <white><id>", "<gray>State: <state>", "", "<yellow>Click to choose"]
+admin-arenas-title: "<dark_gray>Arenas"
+admin-arena-style-lore: ["<gray>Plugin style (arenas.yml)", "<gray>Id: <white><id>"]
+admin-arena-built-lore: ["<gray>Id: <white><id>", "<gray>Size: <white><size>", "<gray>Spawn points: <white><spawns>", "<gray>State: <state>"]
+admin-new-arena: "<green><bold>New arena"
+admin-new-arena-lore: ["<gray>1. Mark the corners with the wand", "<gray>2. <yellow>/duel arena create <name>", "<gray>3. <yellow>/duel arena spawn <name></yellow> <gray>on each point"]
+admin-arena-title: "<dark_gray>Arena · <name>"
+admin-arena-go: "<light_purple><bold>Go to the build"
+admin-arena-go-lore: ["<gray>Takes you where it was built,", "<gray>to add points or change it."]
+admin-arena-spawns: "<green><bold>Spawn points: <white><n>"
+admin-arena-spawns-lore: ["<gray>Stand in the build and use:", "<yellow>/duel arena spawn <id>", "<yellow>/duel arena clearspawns <id>"]
+admin-arena-update: "<yellow><bold>Update copy"
+admin-arena-update-lore: ["<gray>Copies the build again after", "<gray>the builder changes it."]
+admin-arena-barriers-on: "<green><bold>Barriers: yes"
+admin-arena-barriers-off: "<red><bold>Barriers: no"
+admin-arena-barriers-lore: ["<gray>Invisible walls and roof", "<gray>around the arena.", "", "<yellow>Click to toggle"]
+admin-editor-title: "<dark_gray>Items of <name>"
+admin-editor-help: "<yellow><bold>How to use"
+admin-editor-help-lore: ["<gray>Rows 1-3: inventory", "<gray>Row 4: hotbar", "<gray>Row 5: helmet, chestplate, leggings,", "<gray>boots and offhand", "", "<green>Saved when you close"]
