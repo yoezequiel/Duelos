@@ -84,7 +84,8 @@ final class DuelManager {
         spot.setPitch(50);
         teleport(p, spot);
         p.setGameMode(GameMode.SPECTATOR);
-        lang().send(p, "spectate-start", "a", d.nameA, "b", d.nameB, "kit", d.kit.displayName());
+        if (d.party) lang().send(p, "spectate-start-party", "player", d.nameA, "count", d.names.size(), "kit", d.kit.displayName());
+        else lang().send(p, "spectate-start", "a", d.nameA, "b", d.nameB, "kit", d.kit.displayName());
     }
 
     /** Devuelve al espectador a donde estaba, con su inventario. */
@@ -235,6 +236,37 @@ final class DuelManager {
         }
     }
 
+    /** Todos contra todos. players: el primero es el líder. Devuelve false si no se pudo empezar. */
+    boolean startParty(List<Player> players, Kit kit) {
+        for (Player p : players) if (p.isDead() || inDuel(p) || plugin.arenas().isArenaWorld(p.getWorld())) return false;
+        ArenaManager.Slot slot = plugin.arenas().acquire(kit.arena);
+        if (slot == null) { for (Player p : players) lang().send(p, "no-arena"); return false; }
+        List<Player> saved = new ArrayList<>();
+        try {
+            for (Player p : players) { Snapshot.save(plugin, p); saved.add(p); }
+        } catch (Exception ex) {
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "No se pudo guardar el inventario antes de la party", ex);
+            for (Player p : saved) Snapshot.file(plugin, p.getUniqueId()).delete();
+            plugin.arenas().release(slot);
+            for (Player p : players) lang().send(p, "no-arena");
+            return false;
+        }
+        LinkedHashMap<UUID, String> names = new LinkedHashMap<>();
+        for (Player p : players) {
+            names.put(p.getUniqueId(), p.getName());
+            requests.remove(p.getUniqueId());
+        }
+        Duel d = Duel.party(names, kit, slot);
+        for (UUID id : d.names.keySet()) byPlayer.put(id, d);
+        for (int i = 0; i < players.size(); i++) enter(players.get(i), slot.spawn(i, players.size()), kit);
+        d.seconds = Math.max(1, plugin.getConfig().getInt("countdown", 5));
+        d.task = Bukkit.getScheduler().runTaskTimer(plugin, () -> tick(d), 0L, 20L);
+        if (plugin.getConfig().getBoolean("show-opponent-health", true)) {
+            d.hud = Bukkit.getScheduler().runTaskTimer(plugin, () -> hud(d), 5L, 5L);
+        }
+        return true;
+    }
+
     private void enter(Player p, Location spawn, Kit kit) {
         teleport(p, spawn);
         Snapshot.prepare(p);
@@ -252,6 +284,7 @@ final class DuelManager {
     }
 
     private void tick(Duel d) {
+        if (d.party) { tickParty(d); return; }
         Player a = Bukkit.getPlayer(d.a), b = Bukkit.getPlayer(d.b);
         if (a == null || b == null) return; // la salida la gestiona onQuit
         if (d.state == Duel.State.COUNTDOWN) {
@@ -281,9 +314,44 @@ final class DuelManager {
         }
     }
 
+    private void tickParty(Duel d) {
+        List<Player> all = online(d);
+        if (d.state == Duel.State.COUNTDOWN) {
+            if (d.seconds > 0) {
+                Title t = title(lang().get("countdown-title", "seconds", d.seconds),
+                        lang().get("party-countdown-subtitle", "kit", d.kit.displayName(), "count", d.names.size()), 0, 25, 0);
+                for (Player p : all) {
+                    p.showTitle(t);
+                    p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 0.8f + 0.1f * (5 - Math.min(5, d.seconds)));
+                }
+                d.seconds--;
+                return;
+            }
+            d.state = Duel.State.FIGHT;
+            Title t = title(lang().get("start-title"), lang().get("party-start-subtitle", "count", d.alive.size()), 0, 30, 10);
+            for (Player p : all) {
+                p.showTitle(t);
+                p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 1f, 0.9f);
+            }
+            int max = plugin.getConfig().getInt("party-max-duration", 600);
+            d.seconds = max <= 0 ? -1 : max;
+            return;
+        }
+        if (d.state == Duel.State.FIGHT && d.seconds > 0) {
+            d.seconds--;
+            if (d.seconds == 60 || d.seconds == 30 || d.seconds == 10) for (Player p : all) lang().send(p, "time-warning", "seconds", d.seconds);
+            if (d.seconds == 0) end(d, null);
+        }
+    }
+
     /** Vida del rival en la barra de acción, para los dos jugadores. */
     private void hud(Duel d) {
         if (d.state != Duel.State.FIGHT) return;
+        if (d.party) {
+            Component line = lang().get("hud-party", "count", d.alive.size());
+            for (Player p : online(d)) p.sendActionBar(line);
+            return;
+        }
         Player a = Bukkit.getPlayer(d.a), b = Bukkit.getPlayer(d.b);
         if (a == null || b == null) return;
         a.sendActionBar(healthLine(b));
@@ -311,9 +379,26 @@ final class DuelManager {
 
     // ---------------------------------------------------------------- final
 
+    /** Alguien cayó: en 1v1 termina el duelo; en party queda mirando hasta que haya un ganador. */
+    void eliminate(Duel d, UUID victim) {
+        if (d.state == Duel.State.ENDING) return;
+        if (!d.party) { end(d, d.opponent(victim)); return; }
+        if (!d.alive.remove(victim)) return;
+        plugin.stats().party(victim, d.name(victim), false);
+        Player v = byPlayer.get(victim) == d ? Bukkit.getPlayer(victim) : null; // si se fue, nada
+        if (v != null) {
+            v.setGameMode(GameMode.SPECTATOR);
+            v.showTitle(title(lang().get("party-out-title"), lang().get("party-out-subtitle", "count", d.alive.size()), 5, 50, 15));
+            v.playSound(v.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 1f, 1f);
+        }
+        for (Player p : online(d)) lang().send(p, "party-eliminated", "player", d.name(victim), "count", d.alive.size());
+        if (d.alive.size() <= 1) end(d, d.alive.isEmpty() ? null : d.alive.iterator().next());
+    }
+
     /** winner == null: empate. */
     void end(Duel d, UUID winner) {
         if (d.state == Duel.State.ENDING) return;
+        if (d.party) { endParty(d, winner); return; }
         d.state = Duel.State.ENDING;
         if (d.task != null) d.task.cancel();
         stopHud(d);
@@ -350,12 +435,59 @@ final class DuelManager {
         Bukkit.getScheduler().runTaskLater(plugin, () -> finish(d, null), delay);
     }
 
+    private void endParty(Duel d, UUID winner) {
+        d.state = Duel.State.ENDING;
+        if (d.task != null) d.task.cancel();
+        stopHud(d);
+        boolean broadcast = plugin.getConfig().getBoolean("broadcast-results", true);
+        // los que quedaban en pie (empate por tiempo) cuentan como jugada sin victoria
+        for (UUID id : d.alive) if (!id.equals(winner)) plugin.stats().party(id, d.name(id), false);
+        if (winner == null) {
+            Title t = title(lang().get("draw-title"), lang().get("draw-subtitle"), 5, 50, 15);
+            for (Player p : online(d)) p.showTitle(t);
+            if (broadcast) broadcast(lang().get("broadcast-party-draw", "player", d.nameA, "count", d.names.size(), "kit", d.kit.displayName()));
+        } else {
+            plugin.stats().party(winner, d.name(winner), true);
+            Player w = Bukkit.getPlayer(winner);
+            String hearts = w == null ? "?" : String.format(Locale.ROOT, "%.1f", w.getHealth() / 2.0);
+            Title others = title(lang().get("party-end-title", "player", d.name(winner)), lang().get("party-end-subtitle"), 5, 60, 15);
+            for (Player p : online(d)) {
+                if (p.getUniqueId().equals(winner)) continue;
+                p.showTitle(others);
+            }
+            if (w != null) {
+                w.showTitle(title(lang().get("win-title"), lang().get("party-win-subtitle", "count", d.names.size() - 1), 5, 60, 15));
+                w.playSound(w.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+                firework(w.getLocation());
+            }
+            if (broadcast) broadcast(lang().get("broadcast-party-win", "winner", d.name(winner), "count", d.names.size(),
+                    "kit", d.kit.displayName(), "hearts", hearts));
+        }
+        long delay = Math.max(1, plugin.getConfig().getInt("return-delay", 4)) * 20L;
+        Bukkit.getScheduler().runTaskLater(plugin, () -> finish(d, null), delay);
+    }
+
+    /** Sale de la party en curso: si seguía en pie, cuenta como eliminado. Vuelve a survival ya. */
+    private void leaveParty(Duel d, Player p) {
+        UUID id = p.getUniqueId();
+        boolean wasAlive = d.alive.contains(id);
+        if (wasAlive) {
+            for (Player x : online(d)) lang().send(x, "forfeit", "player", p.getName());
+            eliminate(d, id);
+        }
+        if (d.state == Duel.State.ENDING && byPlayer.get(id) != d) return; // ya devuelto
+        if (byPlayer.remove(id, d)) {
+            if (!p.isDead()) giveBack(p);
+        }
+    }
+
     /** Se rinde: cuenta como derrota. */
     void forfeit(Player p) {
         if (spectators.containsKey(p.getUniqueId())) { stopSpectating(p, "spectate-left"); return; }
         Duel d = duelOf(p.getUniqueId());
         if (d == null) { lang().send(p, "not-in-duel"); return; }
         if (d.state == Duel.State.ENDING) return;
+        if (d.party) { leaveParty(d, p); return; }
         for (Player x : online(Bukkit.getPlayer(d.a), Bukkit.getPlayer(d.b))) lang().send(x, "forfeit", "player", p.getName());
         end(d, d.opponent(p.getUniqueId()));
     }
@@ -365,15 +497,15 @@ final class DuelManager {
         if (d.task != null) d.task.cancel();
         stopHud(d);
         d.state = Duel.State.ENDING;
-        for (Player p : online(Bukkit.getPlayer(d.a), Bukkit.getPlayer(d.b))) if (!p.getUniqueId().equals(skip)) lang().send(p, reasonKey, kv);
+        for (Player p : online(d)) if (!p.getUniqueId().equals(skip)) lang().send(p, reasonKey, kv);
         finish(d, skip);
     }
 
     private void finish(Duel d, UUID skip) {
-        if (byPlayer.get(d.a) != d && byPlayer.get(d.b) != d) return; // ya terminado
-        byPlayer.remove(d.a, d);
-        byPlayer.remove(d.b, d);
-        for (UUID id : List.of(d.a, d.b)) {
+        if (d.released) return; // ya terminado
+        d.released = true;
+        for (UUID id : d.players()) {
+            if (!byPlayer.remove(id, d)) continue; // ya había salido
             if (id.equals(skip)) continue;
             Player p = Bukkit.getPlayer(id);
             // si está desconectado o muerto, se le devuelve todo al entrar o reaparecer
@@ -398,6 +530,16 @@ final class DuelManager {
         LinkedHashMap<UUID, Request> mine = requests.remove(p.getUniqueId());
         if (mine != null) mine.clear();
         if (d == null) return;
+        if (d.party) {
+            // su copia queda en disco y se le devuelve al volver; la party sigue sin él
+            byPlayer.remove(p.getUniqueId(), d);
+            if (d.state != Duel.State.ENDING && d.alive.contains(p.getUniqueId())) {
+                for (Player x : online(d)) lang().send(x, "party-left", "player", p.getName());
+                eliminate(d, p.getUniqueId());
+            }
+            if (online(d).isEmpty() && d.state != Duel.State.ENDING) cancel(d, null, "cancelled-admin");
+            return;
+        }
         if (d.state != Duel.State.ENDING && plugin.getConfig().getBoolean("disconnect-counts-as-loss", false)) {
             UUID other = d.opponent(p.getUniqueId());
             plugin.stats().loss(p.getUniqueId(), p.getName());
@@ -421,6 +563,16 @@ final class DuelManager {
         }
         spectators.clear();
         requests.clear();
+    }
+
+    /** Los del duelo que siguen conectados y dentro de él. */
+    private List<Player> online(Duel d) {
+        List<Player> l = new ArrayList<>();
+        for (UUID id : d.players()) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null && byPlayer.get(id) == d) l.add(p);
+        }
+        return l;
     }
 
     private static List<Player> online(Player a, Player b) {

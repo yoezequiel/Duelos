@@ -107,7 +107,7 @@ final class DuelListener implements Listener {
             e.setCancelled(true);
             victim.setHealth(Math.max(1, Snapshot.maxHealth(victim)));
             victim.setFireTicks(0);
-            duels().end(d, d.opponent(victim.getUniqueId()));
+            duels().eliminate(d, victim.getUniqueId());
         }
     }
 
@@ -129,7 +129,7 @@ final class DuelListener implements Listener {
         e.deathMessage(null);
         if (d != null) {
             if (d.state == Duel.State.ENDING) return;
-            duels().end(d, d.opponent(p.getUniqueId()));
+            duels().eliminate(d, p.getUniqueId());
         }
     }
 
@@ -235,7 +235,10 @@ final class DuelListener implements Listener {
     // ---------------------------------------------------------------- conexión
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onQuit(PlayerQuitEvent e) { duels().onQuit(e.getPlayer()); }
+    public void onQuit(PlayerQuitEvent e) {
+        duels().onQuit(e.getPlayer());
+        plugin.parties().onQuit(e.getPlayer());
+    }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent e) {

@@ -48,6 +48,33 @@ final class Menus {
         m.fill(Material.BLACK_STAINED_GLASS_PANE).open(viewer);
     }
 
+    /** El líder de la party elige el kit; al hacer clic entran todos. */
+    void partyKits(Player leader) {
+        List<Kit> kits = plugin.kits();
+        int rows = Math.min(6, Math.max(3, (kits.size() + 6) / 7 + 2));
+        PartyManager.Party party = plugin.parties().of(leader.getUniqueId());
+        int count = party == null ? 0 : party.members.size();
+        Menu m = new Menu(rows, lang().get("menu-party-kits-title", "count", count));
+        int i = 0;
+        for (Kit k : kits) {
+            int slot = 10 + (i / 7) * 9 + (i % 7);
+            if (slot >= rows * 9 - 9) break;
+            List<Component> lore = new ArrayList<>();
+            lore.add(Component.empty());
+            for (String d : k.description) lore.add(Lang.parse(d));
+            lore.add(Component.empty());
+            lore.add(lang().item("party-kit-click"));
+            m.set(slot, Menu.item(k.icon, k.displayName(), lore), p -> {
+                click(p);
+                p.closeInventory();
+                plugin.parties().start(p, k);
+            });
+            i++;
+        }
+        m.set(rows * 9 - 5, Menu.item(Material.BARRIER, lang().get("close"), List.of()), Player::closeInventory);
+        m.fill(Material.BLACK_STAINED_GLASS_PANE).open(leader);
+    }
+
     void main(Player p) {
         Menu m = new Menu(3, lang().get("menu-main-title"));
         int pending = plugin.duels().requestsFor(p.getUniqueId()).size();
@@ -55,6 +82,9 @@ final class Menus {
                 List.of(Component.empty(), lang().item("main-requests-lore", "count", pending))), x -> { click(x); requests(x); });
         m.set(11, Menu.head(p, lang().get("main-stats"), List.of()), x -> { click(x); stats(x, x.getUniqueId(), x.getName()); });
         m.set(13, Menu.item(Material.GOLDEN_HELMET, lang().get("main-top"), List.of()), x -> { click(x); top(x, Stats.Category.WINS); });
+        PartyManager.Party party = plugin.parties().of(p.getUniqueId());
+        m.set(12, Menu.item(Material.TOTEM_OF_UNDYING, lang().get("main-party"), lang().itemList(party == null ? "main-party-lore" : "main-party-lore-in",
+                "count", party == null ? 0 : party.members.size())), x -> { click(x); x.closeInventory(); plugin.parties().info(x); });
         m.set(15, Menu.item(Material.ENDER_EYE, lang().get("main-spectate"),
                 List.of(Component.empty(), lang().item("main-spectate-lore", "count", plugin.duels().activeDuels()))), x -> { click(x); spectate(x); });
         List<Component> help = new ArrayList<>();
@@ -71,7 +101,9 @@ final class Menus {
         int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
         for (int i = 0; i < live.size() && i < slots.length; i++) {
             Duel d = live.get(i);
-            m.set(slots[i], Menu.head(Bukkit.getOfflinePlayer(d.a), lang().get("spectate-item", "a", d.nameA, "b", d.nameB),
+            m.set(slots[i], Menu.head(Bukkit.getOfflinePlayer(d.a), d.party
+                            ? lang().get("spectate-item-party", "player", d.nameA, "count", d.names.size(), "alive", d.alive.size())
+                            : lang().get("spectate-item", "a", d.nameA, "b", d.nameB),
                     lang().itemList("spectate-item-lore", "kit", d.kit.displayName())), x -> {
                 x.closeInventory();
                 plugin.duels().spectate(x, Bukkit.getPlayer(d.a));
@@ -115,6 +147,7 @@ final class Menus {
         m.set(14, stat(Material.COMPARATOR, "<white><bold>" + lang().raw("cat-ratio"), Stats.value(e, Stats.Category.RATIO)), null);
         m.set(15, stat(Material.BLAZE_POWDER, "<gold><bold>" + lang().raw("stat-streak"), e.streak), null);
         m.set(16, stat(Material.NETHER_STAR, "<gold><bold>" + lang().raw("cat-streak"), e.best), null);
+        m.set(13, stat(Material.TOTEM_OF_UNDYING, "<light_purple><bold>" + lang().raw("stat-party"), e.partyWins + " / " + e.partyPlayed), null);
         int slot = 19;
         for (Kit k : plugin.kits()) {
             if (slot > 25) break;

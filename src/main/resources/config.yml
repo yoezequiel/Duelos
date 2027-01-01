@@ -36,3 +36,9 @@ top-ratio-min-duels: 5
 # Mojang no da la skin; si tienes un placeholder que devuelva la textura base64 de un nombre,
 # ponlo aquí con {name}. Ejemplo: "%tiempo_cabeza_{name}%". Vacío = comportamiento normal.
 head-texture-placeholder: ""
+
+# Parties: /party. Todos contra todos, gana el último en pie.
+# Máximo de jugadores por party (incluido el líder).
+party-max-size: 10
+# Duración máxima de una party en segundos (0 = sin límite). Al acabarse el tiempo es empate.
+party-max-duration: 600

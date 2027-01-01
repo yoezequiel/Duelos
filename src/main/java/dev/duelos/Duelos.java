@@ -15,6 +15,7 @@ public final class Duelos extends JavaPlugin {
     private DuelManager duels;
     private Stats stats;
     private Menus menus;
+    private PartyManager parties;
     private List<Kit> kits = List.of();
 
     @Override
@@ -26,10 +27,14 @@ public final class Duelos extends JavaPlugin {
         stats = new Stats(this);
         duels = new DuelManager(this);
         menus = new Menus(this);
+        parties = new PartyManager(this);
 
         DuelCommand cmd = new DuelCommand(this);
         PluginCommand pc = getCommand("duel");
         if (pc != null) { pc.setExecutor(cmd); pc.setTabCompleter(cmd); }
+        PartyCommand partyCmd = new PartyCommand(this);
+        PluginCommand ppc = getCommand("party");
+        if (ppc != null) { ppc.setExecutor(partyCmd); ppc.setTabCompleter(partyCmd); }
         Bukkit.getPluginManager().registerEvents(new DuelListener(this), this);
         Bukkit.getScheduler().runTaskTimer(this, arenas::tickWeather, 100L, 600L);
 
@@ -60,6 +65,7 @@ public final class Duelos extends JavaPlugin {
     DuelManager duels() { return duels; }
     Stats stats() { return stats; }
     Menus menus() { return menus; }
+    PartyManager parties() { return parties; }
     List<Kit> kits() { return kits; }
 
     Kit kit(String id) {

@@ -29,6 +29,15 @@ final class ArenaManager {
     record Slot(int index, Theme theme, Location center) {
         Location spawnA() { return spawn(-1); }
         Location spawnB() { return spawn(1); }
+        /** Punto i de n, repartidos en círculo y mirando al centro. */
+        Location spawn(int i, int n) {
+            if (n <= 2) return i == 0 ? spawnA() : spawnB();
+            double r = theme.half() - 3, ang = Math.PI * 2 * i / n;
+            double x = Math.cos(ang) * r, z = Math.sin(ang) * r;
+            Location l = center.clone().add(Math.round(x) + 0.5, 0, Math.round(z) + 0.5);
+            l.setYaw((float) Math.toDegrees(Math.atan2(x, -z)));
+            return l;
+        }
         private Location spawn(int side) {
             Location l = center.clone().add(side * (theme.half() - 3) + 0.5, 0, 0.5);
             l.setYaw(side < 0 ? -90 : 90);

@@ -41,7 +41,9 @@ final class PapiHook extends PlaceholderExpansion {
         Duel d = plugin.duels().duelOf(player.getUniqueId());
         switch (params) {
             case "in_duel": return d == null ? "false" : "true";
-            case "opponent": return d == null ? "" : d.name(d.opponent(player.getUniqueId()));
+            case "opponent": return d == null || d.party ? "" : d.name(d.opponent(player.getUniqueId()));
+            case "in_party_match": return d != null && d.party ? "true" : "false";
+            case "party_alive": return d == null || !d.party ? "0" : String.valueOf(d.alive.size());
             case "kit": return d == null ? "" : d.kit.id;
             default: break;
         }
@@ -54,6 +56,8 @@ final class PapiHook extends PlaceholderExpansion {
             case "played" -> String.valueOf(e.played());
             case "streak" -> String.valueOf(e.streak);
             case "best_streak" -> String.valueOf(e.best);
+            case "party_wins" -> String.valueOf(e.partyWins);
+            case "party_played" -> String.valueOf(e.partyPlayed);
             case "ratio" -> Stats.value(e, Stats.Category.RATIO);
             default -> null;
         };

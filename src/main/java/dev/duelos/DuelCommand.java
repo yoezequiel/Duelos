@@ -108,7 +108,7 @@ final class DuelCommand implements TabExecutor {
             String sub = args[0].toLowerCase(Locale.ROOT);
             if (sub.equals("top")) out.addAll(List.of("victorias", "racha", "ratio", "jugados"));
             else if (List.of("ver", "espectar", "spectate", "spect", "spectator").contains(sub)) {
-                for (Duel d : plugin.duels().liveDuels()) { out.add(d.nameA); out.add(d.nameB); }
+                for (Duel d : plugin.duels().liveDuels()) out.addAll(d.names.values());
             }
             else if (s instanceof Player p && (sub.equals("aceptar") || sub.equals("accept") || sub.equals("rechazar") || sub.equals("deny"))) {
                 for (DuelManager.Request r : plugin.duels().requestsFor(p.getUniqueId())) out.add(r.senderName());

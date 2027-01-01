@@ -21,6 +21,8 @@ final class Stats {
     static final class Entry {
         String name;
         int wins, losses, draws, streak, best;
+        /** Parties: aparte del 1v1, para no mover el ratio. */
+        int partyWins, partyPlayed;
         final Map<String, Integer> kitWins = new HashMap<>();
 
         int played() { return wins + losses + draws; }
@@ -72,6 +74,8 @@ final class Stats {
                 e.draws = s.getInt("draws");
                 e.streak = s.getInt("streak");
                 e.best = s.getInt("best-streak");
+                e.partyWins = s.getInt("party-wins");
+                e.partyPlayed = s.getInt("party-played");
                 ConfigurationSection k = s.getConfigurationSection("kits");
                 if (k != null) for (String kit : k.getKeys(false)) e.kitWins.put(kit, k.getInt(kit));
                 data.put(UUID.fromString(key), e);
@@ -94,6 +98,13 @@ final class Stats {
         e.streak++;
         e.best = Math.max(e.best, e.streak);
         e.kitWins.merge(kit, 1, Integer::sum);
+        dirty = true;
+    }
+
+    void party(UUID id, String name, boolean won) {
+        Entry e = of(id, name);
+        e.partyPlayed++;
+        if (won) e.partyWins++;
         dirty = true;
     }
 
@@ -153,6 +164,10 @@ final class Stats {
             y.set(p + "draws", e.draws);
             y.set(p + "streak", e.streak);
             y.set(p + "best-streak", e.best);
+            if (e.partyPlayed > 0) {
+                y.set(p + "party-wins", e.partyWins);
+                y.set(p + "party-played", e.partyPlayed);
+            }
             for (Map.Entry<String, Integer> k : e.kitWins.entrySet()) y.set(p + "kits." + k.getKey(), k.getValue());
         }
         return y.saveToString();

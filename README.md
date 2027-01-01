@@ -16,6 +16,7 @@ Plugin de duelos 1v1 para Paper. Se reta con `/duel <jugador>`, se elige un kit 
 - Top por victorias, racha, ratio o partidas jugadas, con las cabezas de los jugadores.
 - Modo espectador: `/duel ver` muestra los duelos en curso y `/duel ver <jugador>` entra a mirar uno. El espectador no puede salir de la arena ni usar comandos, y vuelve con su inventario al salir o al terminar el duelo.
 - La vida del rival se ve en la barra de acción durante la pelea (`show-opponent-health`).
+- Parties: un grupo de 2 a 10 jugadores entra junto a la arena con el kit que elige el líder y pelean todos contra todos. Quien cae pasa a espectador hasta que gana el último en pie. Sus victorias se guardan aparte del 1v1.
 - Placeholders de PlaceholderAPI (opcional).
 
 ## Instalación
@@ -37,15 +38,20 @@ Funciona en Paper 1.18.2 o superior y se comprobó contra Paper 26.4. El kit de 
 | `/duel top [victorias\|racha\|ratio\|jugados]` | Ranking |
 | `/duel reload` | Recargar la configuración (admin) |
 | `/duel cancelar <jugador>` | Cancelar un duelo sin resultado (admin) |
+| `/party invitar <jugador>` | Invitar a tu party; si no tienes, la crea (también `/party <jugador>`) |
+| `/party aceptar [líder]` · `/party rechazar [líder]` | Responder a una invitación |
+| `/party` | Ver los miembros |
+| `/party duelo` | El líder elige el kit y entran todos |
+| `/party salir` · `/party expulsar <jugador>` · `/party disolver` | Salir, expulsar (líder) o disolver (líder) |
 
-Alias: `/duelo` y `/duelos`. Los subcomandos también aceptan inglés: `accept`, `deny`, `leave`, `spectate`, `cancel`.
+Alias: `/duelo` y `/duelos`. Los subcomandos también aceptan inglés: `accept`, `deny`, `leave`, `spectate`, `cancel`. `/party` acepta `invite`, `accept`, `deny`, `duel`, `leave`, `kick` y `disband`.
 
 ### Permisos
 - `duelos.use`: usar el plugin (todos, por defecto).
 - `duelos.admin`: recargar, cancelar duelos, entrar al mundo de arenas y construir en él (OP).
 
 ## Placeholders
-`%duelos_wins%` `%duelos_losses%` `%duelos_draws%` `%duelos_played%` `%duelos_streak%` `%duelos_best_streak%` `%duelos_ratio%` `%duelos_in_duel%` `%duelos_opponent%` `%duelos_kit%`
+`%duelos_wins%` `%duelos_losses%` `%duelos_draws%` `%duelos_played%` `%duelos_streak%` `%duelos_best_streak%` `%duelos_ratio%` `%duelos_in_duel%` `%duelos_opponent%` `%duelos_kit%` `%duelos_party_wins%` `%duelos_party_played%` `%duelos_in_party_match%` `%duelos_party_alive%`
 
 Top: `%duelos_top_<victorias|racha|ratio|jugados>_<1-10>_<name|value>%`, por ejemplo `%duelos_top_victorias_1_name%`.
 
@@ -60,6 +66,8 @@ Top: `%duelos_top_<victorias|racha|ratio|jugados>_<1-10>_<name|value>%`, por eje
 | `disconnect-counts-as-loss` | `false` | Si desconectarse cuenta como derrota |
 | `broadcast-results` | `true` | Anunciar los resultados en el chat |
 | `show-opponent-health` | `true` | Mostrar la vida del rival en la barra de acción |
+| `party-max-size` | `10` | Máximo de jugadores por party, contando al líder |
+| `party-max-duration` | `600` | Segundos hasta declarar empate en una party (`0` = sin límite) |
 
 ## Compilar
 ```
@@ -70,4 +78,4 @@ El jar queda en `build/libs/`. Para compilar hace falta Java 25 (comprueba tambi
 ---
 
 ## English
-1v1 duel plugin for Paper. Challenge with `/duel <player>`, pick a kit from a menu and fight in an arena in a separate void world. The survival inventory is saved and given back afterwards, even if someone disconnects or the server stops. Set `language: en` in `config.yml` for English messages. Subcommands: `accept`, `deny`, `leave`, `spectate [player]`, `stats`, `top [wins|streak|ratio|played]`, `reload`, `cancel <player>`. Permissions: `duelos.use` (everyone) and `duelos.admin` (OP). Works on Paper 1.18.2+ and was checked against Paper 26.4.
+1v1 duel and party (free-for-all) plugin for Paper. Challenge with `/duel <player>`, pick a kit from a menu and fight in an arena in a separate void world. The survival inventory is saved and given back afterwards, even if someone disconnects or the server stops. Set `language: en` in `config.yml` for English messages. Subcommands: `accept`, `deny`, `leave`, `spectate [player]`, `stats`, `top [wins|streak|ratio|played]`, `reload`, `cancel <player>`. Parties: `/party invite <player>`, `/party accept`, `/party duel` (the leader picks the kit), `/party leave`, `/party kick <player>`, `/party disband`; last one standing wins. Permissions: `duelos.use` (everyone) and `duelos.admin` (OP). Works on Paper 1.18.2+ and was checked against Paper 26.4.
